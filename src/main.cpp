@@ -15,7 +15,7 @@ Adafruit_BMP280 BMP;
 // Declara o objeto de memória
 Preferences memoria;
 
-float Altitude_Inicial;
+float Altitude_Inicial = 0.0;
 float Altitude = 0.0;
 float Altitude_Anterior = 0.0;
 float Apogeu = 0.0;
@@ -24,10 +24,9 @@ int Contador_Pouso = 0;
 
 bool Apogeu_Detectado = false;
 
-const int Porta_SDA = 22, Porta_SCL = 21; 
+const int Porta_SDA = 21, Porta_SCL = 22; 
 const int Mosfet_Pin = 13;
-const int LED = 16;
-
+const int LED = 23;
 void setup() {
   Serial.begin(9600);
 
@@ -65,6 +64,12 @@ void setup() {
   }
 
   Serial.println("BMP inicializado.");
+  // filtros aplicados ao bmp
+  BMP.setSampling(Adafruit_BMP280::MODE_NORMAL,
+                  Adafruit_BMP280::SAMPLING_X1,   // temperatura
+                  Adafruit_BMP280::SAMPLING_X8,   // pressão
+                  Adafruit_BMP280::FILTER_X4,
+                  Adafruit_BMP280::STANDBY_MS_1);
 
   // Descarta a primeira leitura e tira a média de 10 leituras para zerar a altitude
   BMP.readAltitude(1015.8);
@@ -83,29 +88,34 @@ void setup() {
 
 void loop() {
   Altitude_Anterior = Altitude;
-  Altitude = BMP.readAltitude(1015.8) - Altitude_Inicial;
+  float media = 0 ; 
+  // fazemos a média de medições para evitar ruídos (redundante)
+  for (int i = 0 ; i < 3 ;i++) {
+    media += BMP.readAltitude(1015.8) ; 
+  }
 
+  Altitude = (media/3) - Altitude_Inicial ;
+  
   // Registra sempre a maior altitude atingida
   if (Altitude > Apogeu) {
     Apogeu = Altitude;
   }
 
   // Removível: Imprimir a altitude para verificar o funcionamento
-  Serial.print("Altitude: ");
+  Serial.print("altitude: ");
   Serial.print(Altitude);
   Serial.println(" m");
 
   // Detecta o apogeu
-  if (!Apogeu_Detectado && Altitude > 10.0) {
+  if (!Apogeu_Detectado && Altitude > 1) {
 
     if (Altitude < Altitude_Anterior) {
       contador++;
-    } else {
-      contador = 0;
-    }
+    } 
+    else {contador = 0;}
 
     // Condição de parada atingida: Apogeu detectado
-    if (contador >= 5) {
+    if (contador >= 4) {
       Apogeu_Detectado = true;
 
       // Aciona o paraquedas e o LED de controle
