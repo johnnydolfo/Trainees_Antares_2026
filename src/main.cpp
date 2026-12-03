@@ -26,7 +26,8 @@ bool Apogeu_Detectado = false;
 
 const int Porta_SDA = 21, Porta_SCL = 22; 
 const int Mosfet_Pin = 13;
-const int LED = 23;
+const int LED = 15;
+
 void setup() {
   Serial.begin(9600);
 
@@ -107,7 +108,7 @@ void loop() {
   Serial.println(" m");
 
   // Detecta o apogeu
-  if (!Apogeu_Detectado && Altitude > 1) {
+  if (!Apogeu_Detectado && Altitude > 3.0) {
 
     if (Altitude < Altitude_Anterior) {
       contador++;
@@ -137,6 +138,6 @@ void loop() {
     }
   }
 
-  // Delay de 50ms entre leituras
-  delay(50);
+  // Delay de 100ms entre leituras
+  delay(100);
 }
