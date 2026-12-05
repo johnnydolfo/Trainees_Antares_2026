@@ -26,7 +26,7 @@ bool Apogeu_Detectado = false;
 
 const int Porta_SDA = 21, Porta_SCL = 22; 
 const int Mosfet_Pin = 13;
-const int LED = 15;
+const int LED = 23;
 
 void setup() {
   Serial.begin(9600);
@@ -72,6 +72,12 @@ void setup() {
                   Adafruit_BMP280::FILTER_X4,
                   Adafruit_BMP280::STANDBY_MS_1);
 
+  BMP.setSampling(Adafruit_BMP280::MODE_NORMAL,
+                  Adafruit_BMP280::SAMPLING_X1,   // temperatura
+                  Adafruit_BMP280::SAMPLING_X16,   // pressão
+                  Adafruit_BMP280::FILTER_X4,
+                  Adafruit_BMP280::STANDBY_MS_1);
+
   // Descarta a primeira leitura e tira a média de 10 leituras para zerar a altitude
   BMP.readAltitude(1015.8);
   delay(50);
@@ -108,7 +114,7 @@ void loop() {
   Serial.println(" m");
 
   // Detecta o apogeu
-  if (!Apogeu_Detectado && Altitude > 3.0) {
+  if (!Apogeu_Detectado && Altitude > 10.0) {
 
     if (Altitude < Altitude_Anterior) {
       contador++;
@@ -132,12 +138,12 @@ void loop() {
       Serial.print(Apogeu);
       Serial.println(" m");
 
-      // Mantém o MOSFET ligado por 1 segundo
-      delay(1000);
+      // Mantém o MOSFET ligado por 3 segundos
+      delay(3000);
       digitalWrite(Mosfet_Pin, LOW);
     }
   }
 
   // Delay de 100ms entre leituras
-  delay(100);
+  delay(50);
 }
