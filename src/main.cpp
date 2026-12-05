@@ -15,7 +15,7 @@ Adafruit_BMP280 BMP;
 // Declara o objeto de memória
 Preferences memoria;
 
-float Altitude_Inicial;
+float Altitude_Inicial = 0.0;
 float Altitude = 0.0;
 float Altitude_Anterior = 0.0;
 float Apogeu = 0.0;
@@ -65,6 +65,12 @@ void setup() {
   }
 
   Serial.println("BMP inicializado.");
+  // filtros aplicados ao bmp
+  BMP.setSampling(Adafruit_BMP280::MODE_NORMAL,
+                  Adafruit_BMP280::SAMPLING_X1,   // temperatura
+                  Adafruit_BMP280::SAMPLING_X8,   // pressão
+                  Adafruit_BMP280::FILTER_X4,
+                  Adafruit_BMP280::STANDBY_MS_1);
 
   BMP.setSampling(Adafruit_BMP280::MODE_NORMAL,
                   Adafruit_BMP280::SAMPLING_X1,   // temperatura
@@ -89,15 +95,21 @@ void setup() {
 
 void loop() {
   Altitude_Anterior = Altitude;
-  Altitude = BMP.readAltitude(1015.8) - Altitude_Inicial;
+  float media = 0 ; 
+  // fazemos a média de medições para evitar ruídos (redundante)
+  for (int i = 0 ; i < 3 ;i++) {
+    media += BMP.readAltitude(1015.8) ; 
+  }
 
+  Altitude = (media/3) - Altitude_Inicial ;
+  
   // Registra sempre a maior altitude atingida
   if (Altitude > Apogeu) {
     Apogeu = Altitude;
   }
 
   // Removível: Imprimir a altitude para verificar o funcionamento
-  Serial.print("Altitude: ");
+  Serial.print("altitude: ");
   Serial.print(Altitude);
   Serial.println(" m");
 
@@ -106,12 +118,11 @@ void loop() {
 
     if (Altitude < Altitude_Anterior) {
       contador++;
-    } else {
-      contador = 0;
-    }
+    } 
+    else {contador = 0;}
 
     // Condição de parada atingida: Apogeu detectado
-    if (contador >= 5) {
+    if (contador >= 4) {
       Apogeu_Detectado = true;
 
       // Aciona o paraquedas e o LED de controle
